@@ -33,6 +33,17 @@ const Login = () => {
     }
   }
 
+  const handleReconfigurar = () => {
+    if (window.confirm('Deseja reconfigurar o servidor?\n\nVocê será redirecionado para o cadastro.')) {
+      localStorage.removeItem('nexo_server_url')
+      localStorage.removeItem('nexo_server_tipo')
+      localStorage.removeItem('nexo_server_configurado')
+      navigate('/cadastro')
+    }
+  }
+
+  const tipoServidor = localStorage.getItem('nexo_server_tipo')
+
   return (
     <div className="auth-container">
       <div className="auth-card">
@@ -109,6 +120,44 @@ const Login = () => {
         <p className="auth-footer" style={{ marginTop: '0.5rem' }}>
           <Link to="/planos">💎 Ver planos disponíveis</Link>
         </p>
+
+        {/* TIPO DE SERVIDOR */}
+        <div style={{
+          textAlign: 'center',
+          marginTop: '1.5rem',
+          padding: '10px 14px',
+          background: 'var(--bg3)',
+          borderRadius: '10px',
+          fontSize: '0.78rem',
+          color: 'var(--text3)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: '0.5rem'
+        }}>
+          <span>
+            {tipoServidor === 'exclusivo'
+              ? '🔒 Servidor Exclusivo'
+              : '🌐 Servidor Compartilhado'
+            }
+          </span>
+          <button
+            onClick={handleReconfigurar}
+            style={{
+              background: 'transparent',
+              border: '1px solid var(--border)',
+              color: 'var(--primary)',
+              cursor: 'pointer',
+              padding: '4px 10px',
+              borderRadius: '6px',
+              fontSize: '0.75rem',
+              fontWeight: '600',
+              transition: 'all 0.3s'
+            }}
+          >
+            ⚙️ Alterar
+          </button>
+        </div>
       </div>
     </div>
   )

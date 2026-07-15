@@ -1,7 +1,12 @@
 import axios from 'axios'
 
-// ✅ Sua URL do Google Apps Script
-const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwSIkt2Ptr9RoiJKEjETEsTuEESaxQ76cURBRCZpdOtZZ8yutzaJGwLXCriaZKJy61X_Q/exec'
+// ✅ URL da planilha COMPARTILHADA (padrão)
+const URL_PADRAO = 'https://script.google.com/macros/s/AKfycbwSIkt2Ptr9RoiJKEjETEsTuEESaxQ76cURBRCZpdOtZZ8yutzaJGwLXCriaZKJy61X_Q/exec'
+
+// Pega URL do localStorage (exclusiva) ou usa a padrão (compartilhada)
+const getScriptURL = () => {
+  return localStorage.getItem('nexo_server_url') || URL_PADRAO
+}
 
 // ============================================
 // FUNÇÃO BASE — Tudo via GET (evita CORS)
@@ -9,6 +14,7 @@ const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwSIkt2Ptr9RoiJKEjET
 
 const apiCall = async (path, action, dados = {}, extraParams = {}) => {
   try {
+    const SCRIPT_URL = getScriptURL()
     const token = localStorage.getItem('nexo_token') || ''
     const params = { path, action, token, ...extraParams }
 

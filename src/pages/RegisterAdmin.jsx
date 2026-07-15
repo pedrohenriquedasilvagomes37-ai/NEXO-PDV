@@ -3,6 +3,9 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import './Auth.css'
 
+// URL padrão do servidor compartilhado
+const URL_PADRAO = 'https://script.google.com/macros/s/AKfycbwSIkt2Ptr9RoiJKEjETEsTuEESaxQ76cURBRCZpdOtZZ8yutzaJGwLXCriaZKJy61X_Q/exec'
+
 const RegisterAdmin = () => {
   const [step, setStep] = useState(1)
   const [formData, setFormData] = useState({
@@ -15,24 +18,32 @@ const RegisterAdmin = () => {
     cnpj: '',
     endereco: '',
     cidade: '',
-    estado: ''
+    estado: '',
+    urlServidor: ''
   })
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  const [testando, setTestando] = useState(false)
+  const [urlValida, setUrlValida] = useState(null)
 
   const { registro } = useAuth()
   const navigate = useNavigate()
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value })
+
+    if (e.target.name === 'urlServidor') {
+      setUrlValida(null)
+    }
   }
 
-  const handleNextStep = (e) => {
+  // PASSO 1 → PASSO 2
+  const handleStep1 = (e) => {
     e.preventDefault()
     setError('')
 
     if (!formData.nome || !formData.email || !formData.telefone || !formData.senha) {
-      setError('Preencha todos os campos.')
+      setError('Preencha todos os campos obrigatórios.')
       return
     }
 
@@ -40,6 +51,7 @@ const RegisterAdmin = () => {
       setError('As senhas não coincidem.')
       return
     }
+
     if (formData.senha.length < 6) {
       setError('Senha deve ter mínimo 6 caracteres.')
       return
@@ -55,7 +67,8 @@ const RegisterAdmin = () => {
     window.scrollTo(0, 0)
   }
 
-  const handleSubmit = async (e) => {
+  // PASSO 2 → PASSO 3
+  const handleStep2 = (e) => {
     e.preventDefault()
     setError('')
 
@@ -64,10 +77,76 @@ const RegisterAdmin = () => {
       return
     }
 
+    setStep(3)
+    window.scrollTo(0, 0)
+  }
+
+  // TESTAR URL DO SERVIDOR
+  const testarUrl = async () => {
+    if (!formData.urlServidor.trim()) {
+      setError('Cole a URL do servidor para testar.')
+      return
+    }
+
+    if (!formData.urlServidor.includes('script.google.com')) {
+      setError('URL inválida! Deve ser uma URL do Google Apps Script.')
+      setUrlValida(false)
+      return
+    }
+
+    setTestando(true)
+    setError('')
+    setUrlValida(null)
+
+    try {
+      const response = await fetch(
+        `${formData.urlServidor.trim()}?path=planos&action=listar`
+      )
+      const data = await response.json()
+
+      if (data.sucesso !== undefined) {
+        setUrlValida(true)
+      } else {
+        setUrlValida(false)
+        setError('Servidor respondeu com formato inesperado.')
+      }
+    } catch (err) {
+      setUrlValida(false)
+      setError('Não foi possível conectar. Verifique a URL.')
+    } finally {
+      setTestando(false)
+    }
+  }
+
+  // PASSO 3 → CONCLUIR
+  const handleConcluir = async (e) => {
+    e.preventDefault()
+    setError('')
+
+    if (formData.urlServidor.trim()) {
+      if (urlValida === false) {
+        setError('A URL do servidor não é válida. Teste antes ou deixe em branco.')
+        return
+      }
+
+      if (urlValida === null) {
+        setError('Clique em "Testar Conexão" antes de concluir, ou deixe em branco.')
+        return
+      }
+    }
+
     setLoading(true)
 
     try {
+      const urlFinal = formData.urlServidor.trim() || URL_PADRAO
+      const isServidorExclusivo = !!formData.urlServidor.trim()
+
+      localStorage.setItem('nexo_server_url', urlFinal)
+      localStorage.setItem('nexo_server_tipo', isServidorExclusivo ? 'exclusivo' : 'compartilhado')
+      localStorage.setItem('nexo_server_configurado', 'true')
+
       await registro(formData)
+
       navigate('/pdv')
     } catch (err) {
       setError(err.message || 'Erro ao criar conta.')
@@ -80,7 +159,7 @@ const RegisterAdmin = () => {
     <div className="auth-container">
       <div className="auth-card auth-card-wide">
 
-        {/* Steps */}
+        {/* STEPS HEADER */}
         <div className="steps-header">
           <div className={`step ${step >= 1 ? 'ativo' : ''}`}>
             <div className="step-numero">1</div>
@@ -91,10 +170,16 @@ const RegisterAdmin = () => {
             <div className="step-numero">2</div>
             <span>Sua loja</span>
           </div>
+          <div className="step-linha"></div>
+          <div className={`step ${step >= 3 ? 'ativo' : ''}`}>
+            <div className="step-numero">3</div>
+            <span>Servidor</span>
+          </div>
         </div>
 
         <div className="auth-logo">🛒</div>
 
+        {/* ========== PASSO 1 ========== */}
         {step === 1 && (
           <>
             <h2>Criar Conta NexoPDV</h2>
@@ -106,9 +191,9 @@ const RegisterAdmin = () => {
 
             {error && <div className="auth-error">⚠️ {error}</div>}
 
-            <form onSubmit={handleNextStep}>
+            <form onSubmit={handleStep1}>
               <div className="form-group">
-                <label>Seu nome completo *</label>
+                <label>👤 Nome completo *</label>
                 <input
                   type="text"
                   name="nome"
@@ -121,7 +206,7 @@ const RegisterAdmin = () => {
               </div>
 
               <div className="form-group">
-                <label>Email *</label>
+                <label>📧 Email *</label>
                 <input
                   type="email"
                   name="email"
@@ -133,7 +218,7 @@ const RegisterAdmin = () => {
               </div>
 
               <div className="form-group">
-                <label>Telefone *</label>
+                <label>📱 Telefone *</label>
                 <input
                   type="tel"
                   name="telefone"
@@ -146,7 +231,7 @@ const RegisterAdmin = () => {
 
               <div className="form-row">
                 <div className="form-group">
-                  <label>Senha *</label>
+                  <label>🔐 Senha *</label>
                   <input
                     type="password"
                     name="senha"
@@ -159,7 +244,7 @@ const RegisterAdmin = () => {
                 </div>
 
                 <div className="form-group">
-                  <label>Confirmar Senha *</label>
+                  <label>🔐 Confirmar *</label>
                   <input
                     type="password"
                     name="confirmarSenha"
@@ -178,16 +263,17 @@ const RegisterAdmin = () => {
           </>
         )}
 
+        {/* ========== PASSO 2 ========== */}
         {step === 2 && (
           <>
             <h2>Sua Loja</h2>
-            <p className="auth-subtitle">Passo 2 — Dados do negócio</p>
+            <p className="auth-subtitle">Passo 2 — Dados do seu negócio</p>
 
             {error && <div className="auth-error">⚠️ {error}</div>}
 
-            <form onSubmit={handleSubmit}>
+            <form onSubmit={handleStep2}>
               <div className="form-group">
-                <label>Nome da loja *</label>
+                <label>🏪 Nome da loja *</label>
                 <input
                   type="text"
                   name="nomeLoja"
@@ -200,7 +286,7 @@ const RegisterAdmin = () => {
               </div>
 
               <div className="form-group">
-                <label>CNPJ (opcional)</label>
+                <label>📋 CNPJ (opcional)</label>
                 <input
                   type="text"
                   name="cnpj"
@@ -211,7 +297,7 @@ const RegisterAdmin = () => {
               </div>
 
               <div className="form-group">
-                <label>Endereço</label>
+                <label>📍 Endereço</label>
                 <input
                   type="text"
                   name="endereco"
@@ -223,7 +309,7 @@ const RegisterAdmin = () => {
 
               <div className="form-row">
                 <div className="form-group">
-                  <label>Cidade</label>
+                  <label>🏙️ Cidade</label>
                   <input
                     type="text"
                     name="cidade"
@@ -234,7 +320,7 @@ const RegisterAdmin = () => {
                 </div>
 
                 <div className="form-group">
-                  <label>Estado</label>
+                  <label>🗺️ Estado</label>
                   <select
                     name="estado"
                     value={formData.estado}
@@ -258,13 +344,160 @@ const RegisterAdmin = () => {
                 >
                   ← Voltar
                 </button>
-                <button type="submit" className="auth-btn" disabled={loading}>
+                <button type="submit" className="auth-btn">
+                  Próximo →
+                </button>
+              </div>
+            </form>
+          </>
+        )}
+
+        {/* ========== PASSO 3 ========== */}
+        {step === 3 && (
+          <>
+            <h2>🔗 Servidor</h2>
+            <p className="auth-subtitle">Passo 3 — Configuração do servidor</p>
+
+            {error && <div className="auth-error">⚠️ {error}</div>}
+
+            <form onSubmit={handleConcluir}>
+
+              <div className="info-box">
+                💡 Se você <strong>adquiriu um servidor exclusivo</strong>,
+                cole a URL abaixo. Caso contrário, apenas clique em
+                <strong> "Concluir"</strong> para usar nosso servidor padrão.
+              </div>
+
+              <div className="form-group">
+                <label>🔗 URL do Servidor (opcional)</label>
+                <input
+                  type="text"
+                  name="urlServidor"
+                  placeholder="https://script.google.com/macros/s/.../exec"
+                  value={formData.urlServidor}
+                  onChange={handleChange}
+                />
+              </div>
+
+              {/* BOTÃO TESTAR */}
+              {formData.urlServidor.trim() && (
+                <button
+                  type="button"
+                  onClick={testarUrl}
+                  disabled={testando}
+                  style={{
+                    width: '100%',
+                    padding: '12px',
+                    background: 'var(--info)',
+                    color: '#fff',
+                    border: 'none',
+                    borderRadius: '10px',
+                    cursor: testando ? 'wait' : 'pointer',
+                    fontWeight: '600',
+                    fontSize: '0.95rem',
+                    marginBottom: '1rem',
+                    transition: 'all 0.3s',
+                    opacity: testando ? 0.7 : 1
+                  }}
+                >
+                  {testando ? '⏳ Testando conexão...' : '🔍 Testar Conexão'}
+                </button>
+              )}
+
+              {/* RESULTADO DO TESTE */}
+              {urlValida === true && (
+                <div className="auth-success">
+                  ✅ Conexão estabelecida! Servidor válido.
+                </div>
+              )}
+
+              {urlValida === false && formData.urlServidor.trim() && (
+                <div className="auth-error">
+                  ❌ Não foi possível conectar. Verifique a URL.
+                </div>
+              )}
+
+              {/* RESUMO */}
+              <div style={{
+                background: 'var(--bg3)',
+                borderRadius: '12px',
+                padding: '1.2rem',
+                marginTop: '1rem',
+                marginBottom: '1rem',
+                borderLeft: '4px solid var(--primary)'
+              }}>
+                <h4 style={{ color: 'var(--text)', marginBottom: '0.8rem', fontSize: '0.95rem' }}>
+                  📋 Resumo do seu cadastro:
+                </h4>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', fontSize: '0.88rem' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text2)' }}>
+                    <span>👤 Nome:</span>
+                    <strong style={{ color: 'var(--text)' }}>{formData.nome}</strong>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text2)' }}>
+                    <span>📧 Email:</span>
+                    <strong style={{ color: 'var(--text)' }}>{formData.email}</strong>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text2)' }}>
+                    <span>🏪 Loja:</span>
+                    <strong style={{ color: 'var(--text)' }}>{formData.nomeLoja}</strong>
+                  </div>
+                  {formData.cnpj && (
+                    <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text2)' }}>
+                      <span>📋 CNPJ:</span>
+                      <strong style={{ color: 'var(--text)' }}>{formData.cnpj}</strong>
+                    </div>
+                  )}
+                  {formData.cidade && (
+                    <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text2)' }}>
+                      <span>📍 Local:</span>
+                      <strong style={{ color: 'var(--text)' }}>
+                        {formData.cidade}{formData.estado ? ` - ${formData.estado}` : ''}
+                      </strong>
+                    </div>
+                  )}
+                  <div style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    color: 'var(--text2)',
+                    paddingTop: '0.5rem',
+                    borderTop: '1px solid var(--border)',
+                    marginTop: '0.3rem'
+                  }}>
+                    <span>🔗 Servidor:</span>
+                    <strong style={{
+                      color: formData.urlServidor.trim() ? 'var(--success)' : 'var(--info)',
+                      fontSize: '0.85rem'
+                    }}>
+                      {formData.urlServidor.trim()
+                        ? '🔒 Exclusivo'
+                        : '🌐 Compartilhado (padrão)'
+                      }
+                    </strong>
+                  </div>
+                </div>
+              </div>
+
+              <div className="form-btns">
+                <button
+                  type="button"
+                  className="auth-btn-secondary"
+                  onClick={() => setStep(2)}
+                >
+                  ← Voltar
+                </button>
+                <button
+                  type="submit"
+                  className="auth-btn"
+                  disabled={loading || (formData.urlServidor.trim() && urlValida !== true)}
+                >
                   {loading ? (
                     <span className="btn-loading">
-                      <span className="btn-spinner"></span> Criando...
+                      <span className="btn-spinner"></span> Criando conta...
                     </span>
                   ) : (
-                    '✅ Criar Conta'
+                    '✅ Concluir Cadastro'
                   )}
                 </button>
               </div>
