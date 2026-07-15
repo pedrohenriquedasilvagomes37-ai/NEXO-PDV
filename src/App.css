@@ -1,0 +1,105 @@
+/* ===== VARIÁVEIS LIGHT ===== */
+:root {
+  --primary: #6C5CE7;
+  --primary-dark: #5A4BD1;
+  --primary-light: #A29BFE;
+  --secondary: #00CEC9;
+  --success: #00B894;
+  --warning: #FDCB6E;
+  --danger: #FF7675;
+  --info: #74B9FF;
+
+  --bg: #F8F9FA;
+  --bg2: #FFFFFF;
+  --bg3: #F1F2F6;
+  --text: #2D3436;
+  --text2: #636E72;
+  --text3: #B2BEC3;
+  --border: #DFE6E9;
+  --shadow: rgba(0, 0, 0, 0.08);
+  --card-bg: #FFFFFF;
+  --nav-bg: linear-gradient(135deg, #2D3436, #000000);
+  --input-bg: #F1F2F6;
+}
+
+/* ===== VARIÁVEIS DARK ===== */
+[data-theme="dark"] {
+  --primary: #A29BFE;
+  --primary-dark: #6C5CE7;
+  --primary-light: #D4D0FB;
+  --secondary: #00CEC9;
+  --success: #55EFC4;
+  --warning: #FFEAA7;
+  --danger: #FF7675;
+  --info: #74B9FF;
+
+  --bg: #0A0A15;
+  --bg2: #141425;
+  --bg3: #1E1E35;
+  --text: #E8E8F0;
+  --text2: #A0A0B8;
+  --text3: #5A5A75;
+  --border: #2A2A45;
+  --shadow: rgba(0, 0, 0, 0.3);
+  --card-bg: #141425;
+  --nav-bg: linear-gradient(135deg, #0A0A15, #141425);
+  --input-bg: #1E1E35;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  transition: background-color 0.3s, color 0.3s, border-color 0.3s;
+}
+
+body {
+  font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* LOADING */
+.loading-page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 80vh;
+  gap: 1rem;
+  color: var(--text2);
+}
+
+.spinner {
+  width: 45px;
+  height: 45px;
+  border: 4px solid var(--border);
+  border-top: 4px solid var(--primary);
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* SCROLLBAR */
+::-webkit-scrollbar {
+  width: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--primary);
+  border-radius: 3px;
+}
+
+/* SELECTION */
+::selection {
+  background: var(--primary);
+  color: white;
+}
